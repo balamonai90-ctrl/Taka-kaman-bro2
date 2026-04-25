@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taka Kaman - Green Edition</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --grad: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); --grad2: linear-gradient(135deg, #f2994a 0%, #f2c94c 100%);}
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; margin: 0; padding: 0; }
+        body { background: #f0f7f4; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+        .app-container { width: 100%; max-width: 450px; background: white; position: relative; display: flex; flex-direction: column; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+        .header { background: var(--grad); padding: 45px 20px; color: white; text-align: center; border-radius: 0 0 35px 35px; }
+        .header h1 { font-size: 38px; text-shadow: 1px 1px 5px rgba(0,0,0,0.1); }
+        .header p { font-size: 14px; opacity: 0.9; font-weight: 600; }
+        .content { flex: 1; padding: 20px; overflow-y: auto; padding-bottom: 80px; }
+        .card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 20px; text-align: center; border: 1px solid #e8f5e9; }
+        .btn { background: var(--grad); color: white; border: none; padding: 14px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 14px; transition: 0.3s; flex: 1; }
+        .btn-orange { background: var(--grad2); color: white; box-shadow: 0 4px 10px rgba(242, 153, 74, 0.3); }
+        .btn:disabled { background: #ccc; cursor: not-allowed; box-shadow: none; }
+        .button-group { display: flex; gap: 10px; margin-top: 15px; }
+        .nav-bar { position: absolute; bottom: 0; width: 100%; height: 70px; background: white; display: flex; border-top: 1px solid #eee; align-items: center; }
+        .nav-item { flex: 1; text-align: center; color: #999; cursor: pointer; font-size: 12px; font-weight: 700; }
+        .nav-item.active { color: #11998e; }
+        .hidden { display: none; }
+        input { width: 100%; padding: 15px; margin-bottom: 15px; border: 2px solid #e8f5e9; border-radius: 12px; outline: none; font-size: 16px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <p>আপনার ব্যালেন্স</p>
+        <h1>৳ <span id="user-balance">0.00</span></h1>
+        <p id="user-id-display" style="font-size: 10px; margin-top: 10px; font-weight: normal; opacity: 0.8;">Loading UID...</p>
+    </div>
+
+    <div class="content">
+        <div id="home" class="page">
+            <div class="card">
+                <h3>স্বাগতম!</h3>
+                <p style="font-size: 14px; color: #666; margin: 15px 0;">প্রতিটি অ্যাড দেখলে ৫ টাকা নিশ্চিত।</p>
+                <button class="btn" style="width: 100%;" onclick="showPage('earn')">কাজ শুরু করুন</button>
+            </div>
+        </div>
+
+        <div id="earn" class="page hidden">
+            <div class="card">
+                <h3>টাস্ক মেনু</h3>
+                <p id="timerText" style="margin: 20px 0; font-size: 18px; font-weight: bold; color: #11998e;">কাজ করতে বাটনে ক্লিক করুন</p>
+                
+                <div class="button-group">
+                    <!-- এই বাটনে ক্লিক করলে শুধু টাইমার চলবে, অ্যাড আসবে না -->
+                    <button class="btn" style="flex: 2;" id="taskBtn" onclick="startTask()">Watch Ad</button>
+                    <!-- এই বাটনে ক্লিক করলে আপনার অ্যাড লিঙ্কে যাবে -->
+                    <button class="btn btn-orange" style="flex: 1;" onclick="openAd()">দয়া করুন</button>
+                </div>
+                
+            </div>
+            <p style="text-align: center; color: #888; font-size: 11px; margin-top: 10px;">
+                * "Watch Ad" এ ক্লিক করলে ৬ সেকেন্ড পর ৫ টাকা পাবেন। <br>
+                * আমাদের সাপোর্ট করতে "দয়া করুন" এ ক্লিক করে অ্যাডটি দেখুন।
+            </p>
+        </div>
+
+        <div id="wallet" class="page hidden">
+            <div class="card">
+                <h3>টাকা উত্তোলন</h3>
+                <p style="font-size: 13px; color: #666; margin-bottom: 20px;">মিনিমাম উইথড্র: ৫০ টাকা</p>
+                <input type="number" id="pNumber" placeholder="বিকাশ বা নগদ নম্বর">
+                <button class="btn" style="width: 100%;" onclick="requestWithdraw()">উইথড্র রিকোয়েস্ট</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-bar">
+        <div class="nav-item active" onclick="showPage('home')">হোম</div>
+        <div class="nav-item" onclick="showPage('earn')">ইনকাম</div>
+        <div class="nav-item" onclick="showPage('wallet')">ওয়ালেট</div>
+    </nav>
+</div>
+
+<script>
+    // আপনার ফায়ারবেস কনফিগ
+    const firebaseConfig = {
+        apiKey: "AIzaSyAkmdr4KhOL3YQK0qRqdUs9CvEZfK58RPg",
+        authDomain: "taka-kaman-bro-1.firebaseapp.com",
+        databaseURL: "https://taka-kaman-bro-1-default-rtdb.firebaseio.com",
+        projectId: "taka-kaman-bro-1",
+        storageBucket: "taka-kaman-bro-1.firebasestorage.app",
+        messagingSenderId: "681820154233",
+        appId: "1:681820154233:web:90328507a54633646ce7a8"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let currentUser = null;
+    const AD_LINK = "https://www.profitablecpmratenetwork.com/krb8sq6kv?key=d24b12adad1932001398d137c9e6fa0c";
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            currentUser = user;
+            document.getElementById('user-id-display').innerText = "UID: " + user.uid;
+            
+            // রিয়েলটাইম ব্যালেন্স আপডেট
+            db.collection('users').doc(user.uid).onSnapshot(doc => {
+                if (doc.exists) {
+                    document.getElementById('user-balance').innerText = parseFloat(doc.data().balance || 0).toFixed(2);
+                } else {
+                    db.collection('users').doc(user.uid).set({ balance: 0, uid: user.uid }, { merge: true });
+                }
+            });
+        } else {
+            auth.signInAnonymously();
+        }
+    });
+
+    function showPage(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+            if(item.innerText.includes(id === 'home' ? 'হোম' : id === 'earn' ? 'ইনকাম' : 'ওয়ালেট')) item.classList.add('active');
+        });
+    }
+
+    // অ্যাড লিঙ্কে যাওয়ার ফাংশন
+    function openAd() {
+        window.open(AD_LINK, '_blank');
+    }
+
+    // ব্যালেন্স অ্যাড হওয়ার টাইমার ফাংশন
+    function startTask() {
+        const btn = document.getElementById('taskBtn');
+        const txt = document.getElementById('timerText');
+        
+        btn.disabled = true; // বাটন অফ করে দেওয়া হলো
+        let timeLeft = 6;
+        txt.innerText = "অপেক্ষা করুন: " + timeLeft + "s";
+
+        // ৬ সেকেন্ডের টাইমার
+        let timer = setInterval(() => {
+            timeLeft--;
+            if (timeLeft > 0) {
+                txt.innerText = "অপেক্ষা করুন: " + timeLeft + "s";
+            } else {
+                clearInterval(timer);
+                txt.innerText = "ব্যালেন্স যোগ হচ্ছে...";
+                
+                // ডাটাবেজে ৫ টাকা যোগ
+                db.collection('users').doc(currentUser.uid).set({
+                    balance: firebase.firestore.FieldValue.increment(5)
+                }, { merge: true }).then(() => {
+                    txt.innerText = "৫ টাকা যোগ হয়েছে!";
+                    setTimeout(() => {
+                        txt.innerText = "আবার কাজ করুন";
+                        btn.disabled = false; // বাটন আবার অন করে দেওয়া হলো
+                    }, 2000);
+                }).catch(err => {
+                    txt.innerText = "সার্ভার এরর!";
+                    btn.disabled = false;
+                });
+            }
+        }, 1000);
+    }
+
+    async function requestWithdraw() {
+        const bal = parseFloat(document.getElementById('user-balance').innerText);
+        const num = document.getElementById('pNumber').value;
+        if (num.length < 10) return alert("সঠিক নম্বর দিন");
+        if (bal < 50) return alert("আপনার ব্যালেন্স ৫০ টাকার কম");
+
+        document.getElementById('user-balance').innerText = "Processing...";
+        
+        // রিকোয়েস্ট তৈরি
+        await db.collection('withdrawals').add({
+            uid: currentUser.uid,
+            number: num,
+            amount: 50,
+            status: 'Pending',
+            time: new Date()
+        });
+
+        // ব্যালেন্স কাটা
+        await db.collection('users').doc(currentUser.uid).set({
+            balance: firebase.firestore.FieldValue.increment(-50)
+        }, { merge: true });
+
+        alert("উইথড্র রিকোয়েস্ট পাঠানো হয়েছে!");
+        document.getElementById('pNumber').value = "";
+    }
+</script>
+</body>
+</html>
